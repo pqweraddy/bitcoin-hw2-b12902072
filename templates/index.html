@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAT.co Monitor — MSTR mNAV &amp; Premium to NAV</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Chart.js date adapter (uses date-fns) -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+  <style>
+    /* ------------------------------------------------------------------ */
+    /* Design tokens                                                        */
+    /* ------------------------------------------------------------------ */
+    :root {
+      --bg:           #0b0e1a;
+      --bg-card:      #131726;
+      --bg-card-2:    #1c2035;
+      --border:       #252a40;
+      --accent:       #f7931a;   /* Bitcoin orange */
+      --accent-2:     #7c3aed;   /* violet */
+      --accent-3:     #3b82f6;   /* blue */
+      --positive:     #22c55e;
+      --negative:     #ef4444;
+      --text:         #e2e8f0;
+      --text-muted:   #64748b;
+      --text-dim:     #94a3b8;
+      --radius:       12px;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Base                                                                 */
+    /* ------------------------------------------------------------------ */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+
+    /* ------------------------------------------------------------------ */
+    /* Navbar                                                               */
+    /* ------------------------------------------------------------------ */
+    .navbar-custom {
+      background: rgba(11, 14, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-brand-text {
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text) !important;
+      letter-spacing: -0.02em;
+    }
+
+    .btc-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fff;
+      margin-right: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .ticker-badge {
+      background: rgba(247,147,26,0.15);
+      border: 1px solid rgba(247,147,26,0.35);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 0.15rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Period selector                                                      */
+    /* ------------------------------------------------------------------ */
+    .period-btn {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 8px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .period-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .period-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Layout                                                               */
+    /* ------------------------------------------------------------------ */
+    .main-container { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+
+    /* ------------------------------------------------------------------ */
+    /* KPI cards                                                            */
+    /* ------------------------------------------------------------------ */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.7;
+    }
+
+    .kpi-card.blue::before  { background: var(--accent-3); }
+    .kpi-card.violet::before { background: var(--accent-2); }
+    .kpi-card.green::before  { background: var(--positive); }
+    .kpi-card.red::before    { background: var(--negative); }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-value.positive { color: var(--positive); }
+    .kpi-value.negative { color: var(--negative); }
+    .kpi-value.orange   { color: var(--accent); }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Chart cards                                                          */
+    /* ------------------------------------------------------------------ */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .chart-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      margin-bottom: 0.25rem;
+    }
+
+    .chart-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 260px;
+    }
+
+    .chart-wrapper.tall { height: 320px; }
+
+    /* ------------------------------------------------------------------ */
+    /* Tabs                                                                 */
+    /* ------------------------------------------------------------------ */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: -1px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ------------------------------------------------------------------ */
+    /* AI Summary panel                                                     */
+    /* ------------------------------------------------------------------ */
+    .ai-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .ai-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .ai-badge {
+      background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      border-radius: 6px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fff;
+    }
+
+    .ai-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ai-content {
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: var(--text-dim);
+    }
+
+    .ai-content p { margin-bottom: 0.75rem; }
+    .ai-content p:last-child { margin-bottom: 0; }
+
+    .ai-content strong { color: var(--text); }
+
+    .btn-ai {
+      background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(59,130,246,0.2));
+      border: 1px solid rgba(124,58,237,0.5);
+      color: #a78bfa;
+      border-radius: 8px;
+      padding: 0.45rem 1.1rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-ai:hover {
+      background: linear-gradient(135deg, rgba(124,58,237,0.35), rgba(59,130,246,0.35));
+      color: #c4b5fd;
+    }
+
+    .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ------------------------------------------------------------------ */
+    /* Spinner / loading                                                    */
+    /* ------------------------------------------------------------------ */
+    .spinner-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 260px;
+      color: var(--text-muted);
+      gap: 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Legend dots                                                          */
+    /* ------------------------------------------------------------------ */
+    .legend-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Stats row                                                            */
+    /* ------------------------------------------------------------------ */
+    .stat-row {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      padding: 0.6rem 0;
+      border-top: 1px solid var(--border);
+      margin-top: 0.75rem;
+    }
+
+    .stat-item { font-size: 0.78rem; color: var(--text-muted); }
+    .stat-item span { color: var(--text-dim); font-weight: 500; }
+
+    /* ------------------------------------------------------------------ */
+    /* Explanation box                                                      */
+    /* ------------------------------------------------------------------ */
+    .explainer {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.25rem;
+    }
+
+    .explainer strong { color: var(--text-dim); }
+
+    /* ------------------------------------------------------------------ */
+    /* Footer                                                               */
+    /* ------------------------------------------------------------------ */
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Error alert                                                          */
+    /* ------------------------------------------------------------------ */
+    .error-alert {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.35);
+      color: #fca5a5;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.82rem;
+      display: none;
+      margin-bottom: 1rem;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Responsive tweaks                                                    */
+    /* ------------------------------------------------------------------ */
+    @media (max-width: 576px) {
+      .kpi-value { font-size: 1.3rem; }
+      .chart-wrapper { height: 220px; }
+      .navbar-custom { padding: 0.7rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===================================================================== -->
+<!-- Navbar                                                                  -->
+<!-- ===================================================================== -->
+<nav class="navbar-custom d-flex align-items-center justify-content-between">
+  <div class="d-flex align-items-center gap-2">
+    <div class="btc-icon">₿</div>
+    <span class="navbar-brand-text">DAT.co Monitor</span>
+    <span class="ticker-badge ms-1">MSTR</span>
+  </div>
+
+  <div class="d-flex gap-2 align-items-center" id="periodButtons">
+    <button class="period-btn" data-period="1m">1M</button>
+    <button class="period-btn" data-period="3m">3M</button>
+    <button class="period-btn" data-period="6m">6M</button>
+    <button class="period-btn active" data-period="1y">1Y</button>
+    <button class="period-btn" data-period="2y">2Y</button>
+    <button class="period-btn" data-period="max">Max</button>
+  </div>
+</nav>
+
+<!-- ===================================================================== -->
+<!-- Main content                                                            -->
+<!-- ===================================================================== -->
+<div class="main-container">
+
+  <!-- Error alert -->
+  <div class="error-alert" id="errorAlert">
+    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <span id="errorMsg">Failed to load data.</span>
+  </div>
+
+  <!-- ------------------------------------------------------------------- -->
+  <!-- KPI row                                                              -->
+  <!-- ------------------------------------------------------------------- -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card" id="kpi-mnav">
+      <div class="kpi-label">mNAV Multiple</div>
+      <div class="kpi-value orange" id="val-mnav">—</div>
+      <div class="kpi-sub">Market Cap ÷ BTC NAV</div>
+    </div>
+    <div class="kpi-card blue" id="kpi-premium">
+      <div class="kpi-label">Premium to NAV</div>
+      <div class="kpi-value" id="val-premium">—</div>
+      <div class="kpi-sub">vs. pure BTC value</div>
+    </div>
+    <div class="kpi-card" id="kpi-btc">
+      <div class="kpi-label">BTC Holdings</div>
+      <div class="kpi-value orange" id="val-btc">—</div>
+      <div class="kpi-sub" id="sub-btc">Total Bitcoin held</div>
+    </div>
+    <div class="kpi-card blue" id="kpi-btcprice">
+      <div class="kpi-label">Bitcoin Price</div>
+      <div class="kpi-value" id="val-btcprice">—</div>
+      <div class="kpi-sub">USD</div>
+    </div>
+    <div class="kpi-card violet" id="kpi-stock">
+      <div class="kpi-label">MSTR Stock Price</div>
+      <div class="kpi-value" id="val-stock">—</div>
+      <div class="kpi-sub" id="sub-nav">NAV/share: —</div>
+    </div>
+    <div class="kpi-card green" id="kpi-mcap">
+      <div class="kpi-label">Market Cap</div>
+      <div class="kpi-value" id="val-mcap">—</div>
+      <div class="kpi-sub" id="sub-btcnav">BTC NAV: —</div>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------------- -->
+  <!-- Explainer                                                             -->
+  <!-- ------------------------------------------------------------------- -->
+  <div class="explainer">
+    <strong>mNAV (Modified NAV Multiple)</strong> = Market Cap ÷ BTC NAV &nbsp;·&nbsp;
+    <strong>Premium to NAV</strong> = (mNAV − 1) × 100% &nbsp;·&nbsp;
+    <strong>BTC NAV</strong> = BTC Holdings × BTC Price &nbsp;·&nbsp;
+    Values &gt;1× / &gt;0% mean investors pay above the underlying Bitcoin value.
+    Data: Yahoo Finance (MSTR price) · CoinGecko (BTC price) · Strategy press releases (BTC holdings).
+  </div>
+
+  <!-- ------------------------------------------------------------------- -->
+  <!-- Chart tabs                                                            -->
+  <!-- ------------------------------------------------------------------- -->
+  <div class="chart-card">
+    <div class="tabs" id="chartTabs">
+      <button class="tab-btn active" data-tab="mnav">mNAV Multiple</button>
+      <button class="tab-btn" data-tab="premium">Premium to NAV</button>
+      <button class="tab-btn" data-tab="prices">Price Comparison</button>
+      <button class="tab-btn" data-tab="caps">Market Cap vs BTC NAV</button>
+    </div>
+
+    <!-- mNAV tab -->
+    <div class="tab-pane active" id="tab-mnav">
+      <div class="chart-title">mNAV Multiple Over Time</div>
+      <div class="chart-subtitle">
+        How many times investors value MSTR over its raw Bitcoin holdings.
+        A multiple of 2× means the market cap is twice the BTC NAV.
+      </div>
+      <div class="chart-wrapper" id="wrap-mnav">
+        <div class="spinner-wrap" id="spin-mnav">
+          <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+          Loading…
+        </div>
+        <canvas id="chart-mnav"></canvas>
+      </div>
+      <div class="stat-row" id="stats-mnav"></div>
+    </div>
+
+    <!-- Premium tab -->
+    <div class="tab-pane" id="tab-premium">
+      <div class="chart-title">Premium / Discount to NAV (%)</div>
+      <div class="chart-subtitle">
+        Percentage above (+) or below (−) the pure Bitcoin NAV value.
+        Negative values indicate a discount to NAV.
+      </div>
+      <div class="chart-wrapper" id="wrap-premium">
+        <div class="spinner-wrap" id="spin-premium">
+          <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+          Loading…
+        </div>
+        <canvas id="chart-premium"></canvas>
+      </div>
+      <div class="stat-row" id="stats-premium"></div>
+    </div>
+
+    <!-- Price comparison tab -->
+    <div class="tab-pane" id="tab-prices">
+      <div class="chart-title">MSTR Stock Price vs. BTC NAV per Share</div>
+      <div class="chart-subtitle">
+        Direct comparison of what the market charges vs. the implied Bitcoin value per share.
+      </div>
+      <div class="chart-wrapper tall" id="wrap-prices">
+        <div class="spinner-wrap" id="spin-prices">
+          <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+          Loading…
+        </div>
+        <canvas id="chart-prices"></canvas>
+      </div>
+    </div>
+
+    <!-- Market cap tab -->
+    <div class="tab-pane" id="tab-caps">
+      <div class="chart-title">Market Cap vs. BTC NAV (Billions USD)</div>
+      <div class="chart-subtitle">
+        The gap between market cap and BTC NAV represents the premium investors pay.
+      </div>
+      <div class="chart-wrapper tall" id="wrap-caps">
+        <div class="spinner-wrap" id="spin-caps">
+          <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+          Loading…
+        </div>
+        <canvas id="chart-caps"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------------- -->
+  <!-- AI Summary                                                            -->
+  <!-- ------------------------------------------------------------------- -->
+  <div class="ai-panel" id="aiPanel" style="display:none">
+    <div class="ai-header">
+      <span class="ai-badge">AI</span>
+      <span class="ai-title">Gemini Analysis</span>
+      <button class="btn-ai ms-auto" id="btnAI">
+        <i class="bi bi-stars me-1"></i>Generate Insights
+      </button>
+    </div>
+    <div class="ai-content" id="aiContent">
+      <span style="color:var(--text-muted);font-size:0.82rem;">
+        Click "Generate Insights" to get an AI-powered analysis of current mNAV and premium levels.
+      </span>
+    </div>
+  </div>
+
+</div><!-- /main-container -->
+
+<!-- ===================================================================== -->
+<!-- Footer                                                                  -->
+<!-- ===================================================================== -->
+<footer class="footer">
+  DAT.co Monitor &nbsp;·&nbsp; Data: Yahoo Finance, Strategy press releases &nbsp;·&nbsp;
+  Not financial advice.<br>Copyright &copy; Paddy Lee 2026
+</footer>
+
+<!-- ===================================================================== -->
+<!-- JavaScript                                                              -->
+<!-- ===================================================================== -->
+<script>
+/* -------------------------------------------------------------------------
+   State
+   ---------------------------------------------------------------------- */
+let currentPeriod = '1y';
+let currentData   = null;
+let charts        = {};
+
+const ORANGE  = '#f7931a';
+const BLUE    = '#3b82f6';
+const VIOLET  = '#7c3aed';
+const GREEN   = '#22c55e';
+const RED     = '#ef4444';
+const GRID    = 'rgba(255,255,255,0.05)';
+const TICK    = '#64748b';
+
+/* -------------------------------------------------------------------------
+   Chart.js defaults
+   ---------------------------------------------------------------------- */
+Chart.defaults.color = TICK;
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+
+function baseTimeAxis() {
+  return {
+    type: 'time',
+    time: { unit: 'month', tooltipFormat: 'MMM d, yyyy' },
+    grid: { color: GRID, drawBorder: false },
+    ticks: { color: TICK, maxTicksLimit: 8 },
+  };
+}
+
+function baseLinearAxis(opts = {}) {
+  return {
+    grid: { color: GRID, drawBorder: false },
+    ticks: { color: TICK, maxTicksLimit: 6, ...opts.ticks },
+    ...opts,
+  };
+}
+
+function baseTooltip(labelCb) {
+  return {
+    backgroundColor: '#1c2035',
+    borderColor: '#252a40',
+    borderWidth: 1,
+    titleColor: '#e2e8f0',
+    bodyColor: '#94a3b8',
+    padding: 10,
+    callbacks: { label: labelCb },
+  };
+}
+
+/* -------------------------------------------------------------------------
+   Utility
+   ---------------------------------------------------------------------- */
+function fmt(n, decimals = 2) {
+  if (n == null) return '—';
+  return Number(n).toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+function fmtDollar(n, decimals = 0) {
+  if (n == null) return '—';
+  return '$' + fmt(n, decimals);
+}
+
+function fmtPct(n) {
+  if (n == null) return '—';
+  return (n >= 0 ? '+' : '') + fmt(n, 1) + '%';
+}
+
+function hideSpin(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+}
+
+function showSpin(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'flex';
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+/* -------------------------------------------------------------------------
+   KPI cards
+   ---------------------------------------------------------------------- */
+function updateKPIs(summary) {
+  const pct = summary.current_premium_pct;
+  const mnav = summary.current_mnav;
+
+  document.getElementById('val-mnav').textContent      = mnav != null ? fmt(mnav, 2) + 'x' : '—';
+  const premEl = document.getElementById('val-premium');
+  premEl.textContent = fmtPct(pct);
+  premEl.className   = 'kpi-value ' + (pct >= 0 ? 'positive' : 'negative');
+
+  document.getElementById('val-btc').textContent      = summary.current_btc_holdings
+    ? Number(summary.current_btc_holdings).toLocaleString() + ' BTC'
+    : '—';
+  document.getElementById('sub-btc').textContent      = `@ ${fmtDollar(summary.current_btc_price)} / BTC`;
+  document.getElementById('val-btcprice').textContent = fmtDollar(summary.current_btc_price);
+  document.getElementById('val-stock').textContent    = fmtDollar(summary.current_stock_price);
+  document.getElementById('sub-nav').textContent      = `NAV/share: ${fmtDollar(summary.current_nav_per_share, 2)}`;
+  document.getElementById('val-mcap').textContent     = `$${fmt(summary.current_market_cap_b, 1)}B`;
+  document.getElementById('sub-btcnav').textContent   = `BTC NAV: $${fmt(summary.current_btc_nav_b, 1)}B`;
+}
+
+/* -------------------------------------------------------------------------
+   Build charts
+   ---------------------------------------------------------------------- */
+function buildMnavChart(data) {
+  destroyChart('mnav');
+  hideSpin('spin-mnav');
+
+  const labels  = data.map(d => d.date);
+  const values  = data.map(d => d.mnav);
+
+  const ctx = document.getElementById('chart-mnav').getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 260);
+  grad.addColorStop(0, 'rgba(247,147,26,0.25)');
+  grad.addColorStop(1, 'rgba(247,147,26,0.01)');
+
+  charts.mnav = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'mNAV Multiple',
+        data: values,
+        borderColor: ORANGE,
+        backgroundColor: grad,
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.3,
+      }, {
+        label: '1× (NAV)',
+        data: labels.map(() => 1),
+        borderColor: 'rgba(255,255,255,0.2)',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        fill: false,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: baseTooltip(ctx => {
+          if (ctx.dataset.label === '1× (NAV)') return null;
+          return `  mNAV: ${fmt(ctx.parsed.y, 3)}×`;
+        }),
+      },
+      scales: {
+        x: baseTimeAxis(),
+        y: { ...baseLinearAxis({ ticks: { callback: v => v + '×' } }), min: 0 },
+      },
+    },
+  });
+
+  // Stats
+  const valid = values.filter(v => v != null);
+  const s = currentData.summary;
+  document.getElementById('stats-mnav').innerHTML = `
+    <div class="stat-item">Avg <span>${fmt(s.avg_mnav, 2)}×</span></div>
+    <div class="stat-item">Period High <span>${fmt(Math.max(...valid), 2)}×</span></div>
+    <div class="stat-item">Period Low <span>${fmt(Math.min(...valid), 2)}×</span></div>
+    <div class="stat-item">Current <span>${fmt(s.current_mnav, 2)}×</span></div>
+  `;
+}
+
+function buildPremiumChart(data) {
+  destroyChart('premium');
+  hideSpin('spin-premium');
+
+  const labels = data.map(d => d.date);
+  const values = data.map(d => d.premium_pct);
+
+  const ctx = document.getElementById('chart-premium').getContext('2d');
+
+  // Split into above/below zero for coloring
+  const positiveData = values.map(v => v != null && v >= 0 ? v : null);
+  const negativeData = values.map(v => v != null && v < 0 ? v : null);
+
+  charts.premium = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Premium to NAV',
+        data: values,
+        borderColor: BLUE,
+        backgroundColor: (context) => {
+          const chart = context.chart;
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return 'transparent';
+          const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          grad.addColorStop(0, 'rgba(59,130,246,0.3)');
+          grad.addColorStop(1, 'rgba(59,130,246,0.01)');
+          return grad;
+        },
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: 'origin',
+        tension: 0.3,
+      }, {
+        label: '0% (NAV)',
+        data: labels.map(() => 0),
+        borderColor: 'rgba(255,255,255,0.2)',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        fill: false,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: baseTooltip(ctx => {
+          if (ctx.dataset.label === '0% (NAV)') return null;
+          const v = ctx.parsed.y;
+          return `  Premium: ${fmtPct(v)}`;
+        }),
+      },
+      scales: {
+        x: baseTimeAxis(),
+        y: {
+          ...baseLinearAxis({ ticks: { callback: v => v + '%' } }),
+        },
+      },
+    },
+  });
+
+  const valid = values.filter(v => v != null);
+  const s = currentData.summary;
+  document.getElementById('stats-premium').innerHTML = `
+    <div class="stat-item">Avg <span>${fmtPct(s.avg_premium_pct)}</span></div>
+    <div class="stat-item">Period High <span>${fmtPct(s.max_premium_pct)}</span></div>
+    <div class="stat-item">Period Low <span>${fmtPct(s.min_premium_pct)}</span></div>
+    <div class="stat-item">Current <span>${fmtPct(s.current_premium_pct)}</span></div>
+  `;
+}
+
+function buildPricesChart(data) {
+  destroyChart('prices');
+  hideSpin('spin-prices');
+
+  const labels     = data.map(d => d.date);
+  const stockPrice = data.map(d => d.stock_price);
+  const navPerShare = data.map(d => d.nav_per_share);
+
+  const ctx = document.getElementById('chart-prices').getContext('2d');
+
+  charts.prices = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'MSTR Stock Price',
+        data: stockPrice,
+        borderColor: ORANGE,
+        backgroundColor: 'transparent',
+        borderWidth: 2.5,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.3,
+        yAxisID: 'y',
+      }, {
+        label: 'BTC NAV per Share',
+        data: navPerShare,
+        borderColor: BLUE,
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        borderDash: [5, 3],
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.3,
+        yAxisID: 'y',
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          labels: { color: TICK, usePointStyle: true, pointStyleWidth: 14 },
+        },
+        tooltip: baseTooltip(ctx => {
+          const v = ctx.parsed.y;
+          return `  ${ctx.dataset.label}: ${fmtDollar(v, 2)}`;
+        }),
+      },
+      scales: {
+        x: baseTimeAxis(),
+        y: {
+          ...baseLinearAxis({ ticks: { callback: v => '$' + Number(v).toLocaleString() } }),
+          min: 0,
+        },
+      },
+    },
+  });
+}
+
+function buildCapsChart(data) {
+  destroyChart('caps');
+  hideSpin('spin-caps');
+
+  const labels  = data.map(d => d.date);
+  const mcap    = data.map(d => d.market_cap_b);
+  const btcnav  = data.map(d => d.btc_nav_b);
+
+  const ctx = document.getElementById('chart-caps').getContext('2d');
+
+  charts.caps = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Market Cap ($B)',
+        data: mcap,
+        borderColor: ORANGE,
+        backgroundColor: 'rgba(247,147,26,0.15)',
+        borderWidth: 2.5,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.3,
+      }, {
+        label: 'BTC NAV ($B)',
+        data: btcnav,
+        borderColor: BLUE,
+        backgroundColor: 'rgba(59,130,246,0.1)',
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.3,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          labels: { color: TICK, usePointStyle: true, pointStyleWidth: 14 },
+        },
+        tooltip: baseTooltip(ctx => {
+          return `  ${ctx.dataset.label}: $${fmt(ctx.parsed.y, 1)}B`;
+        }),
+      },
+      scales: {
+        x: baseTimeAxis(),
+        y: {
+          ...baseLinearAxis({ ticks: { callback: v => '$' + v + 'B' } }),
+          min: 0,
+        },
+      },
+    },
+  });
+}
+
+/* -------------------------------------------------------------------------
+   Data loading
+   ---------------------------------------------------------------------- */
+async function loadData(period) {
+  currentPeriod = period;
+
+  // Update button states
+  document.querySelectorAll('.period-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.period === period);
+  });
+
+  // Show spinners
+  ['mnav','premium','prices','caps'].forEach(id => {
+    const canvas = document.getElementById('chart-' + id);
+    if (canvas) canvas.style.display = 'none';
+    showSpin('spin-' + id);
+    destroyChart(id);
+  });
+
+  document.getElementById('errorAlert').style.display = 'none';
+
+  try {
+    const res  = await fetch(`/api/data?period=${period}`);
+    const json = await res.json();
+
+    if (json.error) throw new Error(json.error);
+
+    currentData = json;
+    const data  = json.data;
+
+    // Restore canvases
+    ['mnav','premium','prices','caps'].forEach(id => {
+      const canvas = document.getElementById('chart-' + id);
+      if (canvas) canvas.style.display = 'block';
+    });
+
+    updateKPIs(json.summary);
+    buildMnavChart(data);
+    buildPremiumChart(data);
+    buildPricesChart(data);
+    buildCapsChart(data);
+
+    // Reset AI content
+    document.getElementById('aiContent').innerHTML = `
+      <span style="color:var(--text-muted);font-size:0.82rem;">
+        Click "Generate Insights" to get an AI-powered analysis of current mNAV and premium levels.
+      </span>`;
+
+  } catch (err) {
+    document.getElementById('errorMsg').textContent = 'Failed to load data: ' + err.message;
+    document.getElementById('errorAlert').style.display = 'block';
+    ['mnav','premium','prices','caps'].forEach(id => hideSpin('spin-' + id));
+    console.error(err);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   AI Summary
+   ---------------------------------------------------------------------- */
+async function loadAISummary() {
+  if (!currentData) return;
+
+  const btn     = document.getElementById('btnAI');
+  const content = document.getElementById('aiContent');
+
+  btn.disabled   = true;
+  btn.innerHTML  = '<span class="spinner-border spinner-border-sm me-1"></span>Analyzing…';
+  content.innerHTML = '<span style="color:var(--text-muted);font-size:0.82rem;">Generating insights with Gemini…</span>';
+
+  try {
+    const summary = encodeURIComponent(JSON.stringify(currentData.summary));
+    const res     = await fetch(`/api/ai_summary?period=${currentPeriod}&summary=${summary}`);
+    const json    = await res.json();
+
+    if (!json.available) {
+      content.innerHTML = `<span style="color:var(--negative);font-size:0.82rem;">
+        ${json.error || 'AI summary unavailable. Set GEMINI_API_KEY in .env to enable.'}
+      </span>`;
+    } else {
+      // Convert markdown-ish bold to HTML
+      const html = json.summary
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .split('\n\n')
+        .map(p => p.trim() ? `<p>${p.replace(/\n/g, '<br>')}</p>` : '')
+        .join('');
+      content.innerHTML = html;
+    }
+  } catch (err) {
+    content.innerHTML = `<span style="color:var(--negative);font-size:0.82rem;">
+      Error: ${err.message}
+    </span>`;
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '<i class="bi bi-stars me-1"></i>Refresh Insights';
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Tabs
+   ---------------------------------------------------------------------- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    // Trigger resize so Chart.js recalculates dimensions
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+  });
+});
+
+/* -------------------------------------------------------------------------
+   Period buttons
+   ---------------------------------------------------------------------- */
+document.querySelectorAll('.period-btn').forEach(btn => {
+  btn.addEventListener('click', () => loadData(btn.dataset.period));
+});
+
+/* -------------------------------------------------------------------------
+   AI button
+   ---------------------------------------------------------------------- */
+document.getElementById('btnAI').addEventListener('click', loadAISummary);
+
+/* -------------------------------------------------------------------------
+   Check AI availability and init
+   ---------------------------------------------------------------------- */
+async function init() {
+  try {
+    const res  = await fetch('/api/health');
+    const json = await res.json();
+    if (json.ai_available) {
+      document.getElementById('aiPanel').style.display = 'block';
+    }
+  } catch (_) {}
+
+  loadData('1y');
+}
+
+init();
+</script>
+</body>
+</html>

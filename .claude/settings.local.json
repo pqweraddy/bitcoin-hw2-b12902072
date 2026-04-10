@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(pip3 install:*)",
+      "Bash(python3 -c \"import flask, yfinance, requests, pandas, numpy, anthropic; print\\(''All imports OK''\\)\")",
+      "Bash(chmod +x /Users/pqweraddy/Documents/bitcoin-hw2-b12902072/run.sh)",
+      "Bash(python3 -c \"import google.generativeai\")",
+      "Bash(python3 -c \"import google.generativeai; print\\('OK'\\)\")",
+      "Bash(python3 -c \"from google import genai; print\\('OK'\\)\")"
+    ]
+  }
+}
