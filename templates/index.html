@@ -563,7 +563,7 @@
   <div class="ai-panel" id="aiPanel" style="display:none">
     <div class="ai-header">
       <span class="ai-badge">AI</span>
-      <span class="ai-title">Gemini Analysis</span>
+      <span class="ai-title">AI Analysis</span>
       <button class="btn-ai ms-auto" id="btnAI">
         <i class="bi bi-stars me-1"></i>Generate Insights
       </button>
@@ -1031,7 +1031,7 @@ async function loadAISummary() {
 
   btn.disabled   = true;
   btn.innerHTML  = '<span class="spinner-border spinner-border-sm me-1"></span>Analyzing…';
-  content.innerHTML = '<span style="color:var(--text-muted);font-size:0.82rem;">Generating insights with Gemini…</span>';
+  content.innerHTML = '<span style="color:var(--text-muted);font-size:0.82rem;">Generating insights…</span>';
 
   try {
     const summary = encodeURIComponent(JSON.stringify(currentData.summary));
